@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>Car Design</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+    :root{
+      --bg:#87CEEB; --panel:#fff; --accent:#FF6347; --text:#1a1a1a;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:'Fredoka One',cursive;background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+
+    /* Header */
+    header{padding:6px 10px;text-align:center;font-size:clamp(18px,4vw,28px);color:#0b3b66;text-shadow:0 2px 0 rgba(255,255,255,.35)}
+
+    /* Stage */
+    .main{display:grid;place-items:center;padding:4px}
+    #car-container{position:relative;width:min(92vw,640px);aspect-ratio:2/1;transform-origin:top center;}
+    #car-body{position:absolute;inset:0}
+
+    /* SVG styling */
+    .car-paint{fill:#b7bdc7;transition:fill .35s ease}
+    .car-line{stroke:rgba(0,0,0,.28);stroke-linecap:round;stroke-width:3;fill:none}
+    .panel-line{stroke:rgba(0,0,0,.22);stroke-linecap:round;stroke-width:3;fill:none}
+
+    .car-part{position:absolute;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .35s ease}
+    .car-part.hidden{transform:scale(.5);opacity:0}
+    #front-wheel{width:23%;bottom:.5%;left:10%}
+    #back-wheel{width:23%;bottom:.5%;right:12.5%}
+    #spoiler-container{width:28%;top:7%;right:4%}
+
+    #sticker-container{position:absolute;top:22%;left:22%;width:56%;height:40%}
+    .sticker{position:absolute;width:22%;height:auto;cursor:move;opacity:0;transform:scale(0);animation:pop .3s forwards ease-out;touch-action:none}
+    @keyframes pop{to{opacity:1;transform:scale(1)}}
+    .sticker.dragging{z-index:10;cursor:grabbing;box-shadow:0 10px 20px rgba(0,0,0,.2)}
+
+    /* Panel */
+    #options-panel{background:var(--panel);padding:8px 10px 10px;border-top-left-radius:16px;border-top-right-radius:16px;box-shadow:0 -4px 15px rgba(0,0,0,.12)}
+    #options-panel nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+    .tab-button{padding:8px 10px;border-radius:999px;border:2px solid transparent;background:#f0f0f0;font-size:14px;cursor:pointer}
+    .tab-button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .options{display:none;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;min-height:64px}
+    .options.active{display:flex}
+    .option-item{cursor:pointer;border:2px solid #ddd;border-radius:12px;padding:4px;background:#fff;transition:.2s}
+    .option-item:hover,.option-item.selected{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 4px 8px rgba(0,0,0,.08)}
+    .color-swatch{width:38px;height:38px;border-radius:50%}
+    .preview{width:52px;height:52px;display:grid;place-items:center}
+    .preview svg{max-width:90%;max-height:90%}
+    .sticker-preview{width:46px;height:46px}
+
+    @media (max-width:520px){
+      #car-container{width:min(96vw,480px)}
+      .tab-button{font-size:13px;padding:7px 8px}
+      .color-swatch{width:32px;height:32px}
+      .preview{width:44px;height:44px}
+      .sticker-preview{width:40px;height:40px}
+    }
+  </style>
+</head>
+<body>
+  <header>Car Design</header>
+
+  <main class="main">
+    <div id="car-container">
+      <div id="car-body">
+        <svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" aria-label="car silhouette">
+          <defs>
+            <linearGradient id="sideHighlight" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="40%" stop-color="#fff" stop-opacity=".35"/>
+              <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="archShadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#000" stop-opacity=".35"/>
+              <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#e9f4ff" stop-opacity=".95"/>
+              <stop offset="100%" stop-color="#c7ddf3" stop-opacity=".95"/>
+            </linearGradient>
+            <linearGradient id="windowShine" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="50%" stop-color="#fff" stop-opacity=".45"/>
+              <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <g>
+            <!-- ground shadow -->
+            <ellipse cx="400" cy="324" rx="300" ry="24" fill="rgba(0,0,0,.26)"/>
+
+            <!-- body -->
+            <path class="car-paint" d="M738.72,213.33H722.31c-11.69-32.1-42.59-54.7-79.6-54.7H602.1c-15.65,0-30.85-5.38-42.84-15.22L507.8,97.77 c-12.08-9.92-27.4-15.34-43.2-15.34H265.59c-15.8,0-31.12,5.42-43.2,15.34l-51.46,45.64c-11.99,9.84-27.19,15.22-42.84,15.22H87.48 c-37,0-67.91,22.6-79.6,54.7H15.14c-8.28,0-15,6.72-15,15V288c0,13.78,11.22,25,25,25h20.67c5.15,16.29,20.84,28,39.33,28 s34.18-11.71,39.33-28h388.33c5.15,16.29,20.84,28,39.33,28s34.18-11.71,39.33-28h112.67c5.15,16.29,20.84,28,39.33,28 s34.18-11.71,39.33-28H788c8.28,0,15-6.72,15-15v-44.67C803,220.05,796,213.33,788,213.33H738.72z"/>
+
+            <!-- windows + shine -->
+            <path d="M547.41,120.27l34,26.54c6.14,4.79,14.65,5.2,21.22,0.99l12.44-7.98V120.27H547.41z" fill="url(#glass)"/>
+            <path d="M260.67,120.27H192.79v19.55l12.44,7.98c6.57,4.21,15.08,3.8,21.22-0.99l34-26.54H260.67z" fill="url(#glass)"/>
+            <rect x="305.13" y="120.27" width="197.87" height="39.11" fill="url(#glass)"/>
+            <path d="M210 140 C 330 110, 520 112, 660 140" fill="none" stroke="url(#windowShine)" stroke-width="12" stroke-linecap="round" opacity=".7"/>
+
+            <!-- beltline + door seam -->
+            <path class="car-line" d="M240 220 L 620 220"/>
+            <path class="panel-line" d="M420 220 L 420 300"/>
+
+            <!-- hood contours -->
+            <path class="car-line" d="M560 160 C 610 158, 670 175, 720 210"/>
+            <path class="panel-line" d="M585 176 C 640 182, 688 198, 712 214"/>
+            <!-- hood seam dashed to hint opening -->
+            <path d="M600 170 C 645 170, 690 182, 725 205" stroke="rgba(0,0,0,.35)" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
+
+            <!-- front air intake / grille -->
+            <path d="M720 245 Q740 250 755 262 Q740 278 720 286 Q710 288 700 286 Q700 252 720 245 Z" fill="#6a717c" opacity=".55"/>
+            <g stroke="#3b4048" stroke-width="3" opacity=".85">
+              <line x1="705" y1="255" x2="742" y2="255"/>
+              <line x1="705" y1="262" x2="748" y2="262"/>
+              <line x1="705" y1="269" x2="744" y2="269"/>
+            </g>
+
+            <!-- side highlight on body -->
+            <path d="M250 210 C 340 170, 540 190, 640 230 C 560 230, 420 235, 300 235 Z" fill="url(#sideHighlight)" opacity=".5"/>
+
+            <!-- arch shadows -->
+            <ellipse cx="200" cy="317" rx="95" ry="23" fill="url(#archShadow)"/>
+            <ellipse cx="600" cy="317" rx="95" ry="23" fill="url(#archShadow)"/>
+
+            <!-- details -->
+            <rect x="365" y="245" width="36" height="6" rx="3" fill="rgba(0,0,0,.32)"/>
+            <ellipse cx="742" cy="236" rx="14" ry="9" fill="#ffe0b2" opacity=".92"/>
+            <ellipse cx="650" cy="235" rx="7" ry="6" fill="#ffc107" opacity=".95"/>
+            <ellipse cx="110" cy="250" rx="12" ry="8" fill="#ffb3b3" opacity=".9"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- wheels / spoiler / stickers -->
+      <div id="front-wheel" class="car-part"></div>
+      <div id="back-wheel" class="car-part"></div>
+      <div id="spoiler-container" class="car-part hidden"></div>
+      <div id="sticker-container"></div>
+    </div>
+  </main>
+
+  <div id="options-panel">
+    <nav>
+      <button class="tab-button active" data-tab="colors">Colors</button>
+      <button class="tab-button" data-tab="wheels">Wheels</button>
+      <button class="tab-button" data-tab="spoilers">Spoilers</button>
+      <button class="tab-button" data-tab="stickers">Stickers</button>
+    </nav>
+
+    <div id="opt-colors" class="options active">
+      <button class="option-item color-swatch" data-color="#E74C3C" style="background:#E74C3C" aria-label="Red"></button>
+      <button class="option-item color-swatch" data-color="#3498DB" style="background:#3498DB" aria-label="Blue"></button>
+      <button class="option-item color-swatch" data-color="#2ECC71" style="background:#2ECC71" aria-label="Green"></button>
+      <button class="option-item color-swatch" data-color="#F1C40F" style="background:#F1C40F" aria-label="Yellow"></button>
+      <button class="option-item color-swatch" data-color="#E84393" style="background:#E84393" aria-label="Pink"></button>
+    </div>
+
+    <div id="opt-wheels" class="options"></div>
+    <div id="opt-spoilers" class="options"></div>
+    <div id="opt-stickers" class="options"></div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const svgData = {
+        wheels: {
+          normal: `<svg viewBox="0 0 100 100"><g><circle cx="50" cy="50" r="48" fill="#1e1e1e"/><circle cx="50" cy="50" r="38" fill="none" stroke="#555" stroke-width="4"/><circle cx="50" cy="50" r="20" fill="silver"/><circle cx="50" cy="50" r="10" fill="#ccc"/><circle cx="50" cy="50" r="5" fill="#555"/></g></svg>`,
+          sport: `<svg viewBox="0 0 100 100"><g><circle cx="50" cy="50" r="48" fill="#111"/><circle cx="50" cy="50" r="40" fill="#333"/><path d="M50 15 L 85 50 L 50 85 L 15 50 Z" fill="none" stroke="silver" stroke-width="8" transform="rotate(45 50 50)"/><circle cx="50" cy="50" r="12" fill="silver"/><circle cx="50" cy="50" r="6" fill="#555"/></g></svg>`,
+          cartoon: `<svg viewBox="0 0 100 100"><g><circle cx="50" cy="50" r="48" fill="#2c3e50"/><path d="M50,15 A35,35 0 1,1 15,50" fill="none" stroke="#ecf0f1" stroke-width="10" stroke-linecap="round"/><path d="M50,85 A35,35 0 1,1 85,50" fill="none" stroke="#ecf0f1" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="50" r="10" fill="#e74c3c"/></g></svg>`
+        },
+        spoilers: {
+          none: '',
+          small: `<svg viewBox="0 0 200 100"><path d="M 10 60 Q 20 40 100 45 T 190 60 L 180 70 Q 100 65 20 70 Z" fill="#AAAAAA" stroke="#555" stroke-width="2"/></svg>`,
+          big: `<svg viewBox="0 0 200 100"><g><path d="M 30 70 L 40 30 L 160 30 L 170 70 Z" fill="#AAAAAA" stroke="#555" stroke-width="2"/><path d="M 10 35 L 190 35 L 180 20 L 20 20 Z" fill="#AAAAAA" stroke="#555" stroke-width="2"/></g></svg>`
+        },
+        stickers: {
+          star: `<svg viewBox="0 0 100 100"><polygon points="50,5 61,35 95,35 68,57 79,88 50,70 21,88 32,57 5,35 39,35" fill="#F1C40F"/></svg>`,
+          lightning: `<svg viewBox="0 0 100 100"><polygon points="55,5 25,55 45,55 35,95 75,45 55,45" fill="#F1C40F" stroke="#E67E22" stroke-width="3"/></svg>`,
+          fire: `<svg viewBox="0 0 100 100"><path d="M50 100 C 50 100 90 80 80 40 C 70 0 50 20 50 40 C 50 20 30 0 20 40 C 10 80 50 100 50 100 Z" fill="orange"/><path d="M50 100 C 50 100 70 85 65 55 C 60 25 50 35 50 50 C 50 35 40 25 35 55 C 30 85 50 100 50 100 Z" fill="red"/></svg>`,
+          hearts: `<svg viewBox="0 0 100 100"><path d="M20,35 A15,15 0 0,1 50,35 A15,15 0 0,1 80,35 Q80,60 50,85 Q20,60 20,35 Z" fill="#E84393"/></svg>`
+        }
+      };
+
+      // DOM
+      const carPaint = document.querySelector('.car-paint');
+      const frontWheel = document.getElementById('front-wheel');
+      const backWheel = document.getElementById('back-wheel');
+      const spoilerContainer = document.getElementById('spoiler-container');
+      const stickerContainer = document.getElementById('sticker-container');
+
+      // Tabs
+      const tabs = document.querySelectorAll('.tab-button');
+      const sections = {colors:document.getElementById('opt-colors'),wheels:document.getElementById('opt-wheels'),spoilers:document.getElementById('opt-spoilers'),stickers:document.getElementById('opt-stickers')};
+      tabs.forEach(b=>b.addEventListener('click',()=>{tabs.forEach(x=>x.classList.remove('active'));b.classList.add('active');Object.values(sections).forEach(s=>s.classList.remove('active'));sections[b.dataset.tab].classList.add('active')}));
+
+      // Populate options
+      for(const k in svgData.wheels){const btn=document.createElement('button');btn.className='option-item preview';btn.dataset.wheel=k;btn.innerHTML=svgData.wheels[k];sections.wheels.appendChild(btn)}
+      for(const k in svgData.spoilers){const btn=document.createElement('button');btn.className='option-item preview';btn.dataset.spoiler=k;btn.innerHTML=k==='none'?'<span>None</span>':svgData.spoilers[k];sections.spoilers.appendChild(btn)}
+      for(const k in svgData.stickers){const btn=document.createElement('button');btn.className='option-item sticker-preview';btn.dataset.sticker=k;btn.innerHTML=svgData.stickers[k];sections.stickers.appendChild(btn)}
+
+      // Panel clicks
+      document.getElementById('options-panel').addEventListener('click',e=>{
+        const el=e.target.closest('.option-item');if(!el) return;const pid=el.parentElement.id;
+        if(pid!=='opt-stickers'){el.parentElement.querySelectorAll('.option-item').forEach(x=>x.classList.remove('selected'));el.classList.add('selected')}
+        if(el.dataset.color){carPaint.style.fill=el.dataset.color}
+        if(el.dataset.wheel){frontWheel.innerHTML=svgData.wheels[el.dataset.wheel];backWheel.innerHTML=svgData.wheels[el.dataset.wheel]}
+        if(el.dataset.spoiler){const key=el.dataset.spoiler;spoilerContainer.innerHTML=svgData.spoilers[key];spoilerContainer.classList.toggle('hidden',key==='none')}
+        if(el.dataset.sticker){addSticker(el.dataset.sticker)}
+      });
+
+      // Color swatches already in DOM
+      document.querySelectorAll('.color-swatch').forEach(b=>b.addEventListener('click',()=>{}));
+
+      // Stickers drag (pointer events)
+      function addSticker(key){const d=document.createElement('div');d.className='sticker';d.innerHTML=svgData.stickers[key];d.style.left=(Math.random()*70)+'%';d.style.top=(Math.random()*65)+'%';stickerContainer.appendChild(d);makeDraggable(d)}
+      function makeDraggable(el){let sx=0,sy=0,ol=0,ot=0;el.addEventListener('pointerdown',onDown);function onDown(e){e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add('dragging');sx=e.clientX;sy=e.clientY;ol=el.offsetLeft;ot=el.offsetTop;el.addEventListener('pointermove',onMove);el.addEventListener('pointerup',onUp,{once:true});el.addEventListener('pointercancel',onUp,{once:true})}function onMove(e){const dx=e.clientX-sx,dy=e.clientY-sy;const nl=ol+dx,nt=ot+dy;const pr=stickerContainer.getBoundingClientRect();const er=el.getBoundingClientRect();const ml=pr.width-er.width,mt=pr.height-er.height;el.style.left=Math.max(0,Math.min(ml,nl))+'px';el.style.top=Math.max(0,Math.min(mt,nt))+'px'}function onUp(){el.classList.remove('dragging');el.removeEventListener('pointermove',onMove)}}
+
+      // Init defaults
+      frontWheel.innerHTML=svgData.wheels.normal;backWheel.innerHTML=svgData.wheels.normal;spoilerContainer.innerHTML='';
+
+      // Fit to viewport (avoid scrolling)
+      function fit(){const vh=window.innerHeight;const header=document.querySelector('header');const panel=document.getElementById('options-panel');const car=document.getElementById('car-container');car.style.transform='scale(1)';const need=header.offsetHeight+car.offsetHeight+panel.offsetHeight+6;let s=1;if(need>vh){s=Math.max(.55,(vh-header.offsetHeight-panel.offsetHeight-6)/car.offsetHeight)}car.style.transform=`scale(${s})`}
+      setTimeout(fit,0);window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);
+    });
+  </script>
+</body>
+</html>
